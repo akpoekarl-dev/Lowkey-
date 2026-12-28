@@ -60,9 +60,11 @@ function tasksFor(s,meals=[]){
 function ensure(s){
  if(!db[s]){let d=date(s),week=Math.floor((d-date('2027-01-01'))/604800000);db[s]={tasks:[],meals:JSON.parse(JSON.stringify(recipes[(d.getDay()+week)%4])),journal:{wins:'',missed:'',improve:''}}}
  let x=db[s];x.tasks=x.tasks||[];x.meals=x.meals||[];
- // Migration douce : ajouter les blocs manquants sans supprimer les activités personnalisées ni les cases déjà cochées.
+ // Remplacer les anciennes lignes génériques par leurs versions détaillées en conservant leur état coché.
+ const legacy={'Réveil et mise en route':'Réveil, faire le lit et ouvrir les fenêtres','Gym':'Entraînement au gym','Étude biblique':'Étude biblique — lecture et notes','Écriture':'Écriture — paroles, idées et création','Lessive':'Lessive : lavage, séchage et pliage','Ménage':'Ménage et rangement du logement','Préparation des repas':'Préparation des repas de la semaine'};
+ const legacyDone={};x.tasks=x.tasks.filter(t=>{const replacement=legacy[t.name];if(!replacement)return true;legacyDone[replacement]=!!(legacyDone[replacement]||t.done);return false;});
  const defaults=tasksFor(s,x.meals),keys=new Set(x.tasks.map(t=>(t.time||'')+'|'+(t.name||'').toLowerCase()));
- defaults.forEach(t=>{let key=t.time+'|'+t.name.toLowerCase();if(!keys.has(key))x.tasks.push(t)});
+ defaults.forEach(t=>{let key=t.time+'|'+t.name.toLowerCase();if(legacyDone[t.name])t.done=true;if(!keys.has(key))x.tasks.push(t)});
  x.tasks.sort((a,b)=>(a.time||'').localeCompare(b.time||''));return x;
 }function save(){localStorage.setItem('year27',JSON.stringify(db))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2000)}
 function drawCalendar(){let first=new Date(2027,month,1),off=(first.getDay()+6)%7,n=new Date(2027,month+1,0).getDate(),h='';for(let i=0;i<off;i++)h+='<button class="day muted" disabled></button>';for(let i=1;i<=n;i++){let k=iso(new Date(2027,month,i,12));h+=`<button class="day ${k===selected?'sel':''} ${k===today?'today':''}" data-date="${k}">${i}</button>`}$('#calendar').innerHTML=h;$('#month').textContent=months[month]+' 2027';$('#calendar').querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{selected=b.dataset.date;render()})}
