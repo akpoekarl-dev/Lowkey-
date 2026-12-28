@@ -20,14 +20,13 @@ const recipes=[
 function tasksFor(s,meals=[]){
  let d=date(s).getDay(),work=[0,6].includes(d),gym=[1,3,5].includes(d),wed=d===3,music=[2,4].includes(d),tasks=[];
  const add=(time,name,mins,cat='routine')=>tasks.push({id:time+'-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),time,name,mins,cat,done:false});
- add('08:30','Réveil, faire le lit et ouvrir les fenêtres',10);
- add('08:40','Hygiène, toilette et préparation',15);
- add('08:55','Prière et moment de calme',20);
- add(wed?'09:15':'09:15','Préparer le déjeuner',10,'food');
- add(wed?'09:25':'09:25','Cuisson du déjeuner',10,'food');
- add(wed?'09:35':'09:35','Manger le déjeuner',20,'food');
- add(wed?'09:55':'09:55','Débarrasser et nettoyer après le déjeuner',10,'food');
- if(wed)add('10:05','Étude biblique — lecture et notes',85,'study');
+ add(wed?'07:45':'08:30','Réveil, faire le lit et ouvrir les fenêtres',10);
+ add(wed?'07:55':'08:40','Hygiène, toilette et préparation',15);
+ add(wed?'08:10':'08:55','Prière et moment de calme',20);
+ const addMeal=(idx,start,label)=>{const m=meals[idx]||{},parts=[['Préparer '+label,Number(m.prep)||10],['Cuire '+label,Number(m.cook)||15],['Manger '+label,Number(m.eat)||20],['Ranger et nettoyer après '+label,10]];let cur=start;for(const [name,mins] of parts){let hh=String(Math.floor(cur/60)).padStart(2,'0'),mm=String(cur%60).padStart(2,'0');add(hh+':'+mm,name,mins,'food');cur+=mins;}return cur;};
+ const clock=(h,m=0)=>h*60+m;
+ addMeal(0,wed?clock(8,30):clock(9,15),'le déjeuner');
+ if(wed)add('09:30','Étude biblique — lecture et notes',120,'study');
  else if(work)add('10:05','Préparer les repas à emporter et les affaires de travail',45,'food');
  else {add('10:05','Planifier la journée et définir les priorités',15);add('10:20','Travail personnel / projet prioritaire',60,'focus');}
  if(wed){add('11:30','Pause et transition',20);add('11:50','Préparer les affaires et se préparer pour le gym',20);}
@@ -35,28 +34,19 @@ function tasksFor(s,meals=[]){
  if(gym){add(wed?'12:10':'12:20','Entraînement au gym',75,'gym');add(wed?'13:25':'13:35','Douche, récupération et changement',25,'gym');}
  if(work){add('10:50','Départ / préparation avant le travail',10,'work');add('11:00','Travail',720,'work');}
  else {
-  const lunch=gym?'14:05':'12:20';
-  add(lunch,'Préparer le dîner',15,'food');
-  add(gym?'14:20':'12:35','Cuisson du dîner',25,'food');
-  add(gym?'14:45':'13:00','Manger le dîner',25,'food');
-  add(gym?'15:10':'13:25','Ranger et nettoyer après le dîner',10,'food');
+  const lunchStart=gym?clock(14,5):clock(12,20);addMeal(1,lunchStart,'le dîner');
   if(d===1){add('15:25','Écriture — paroles, idées et création',75,'creative');add('16:45','Lessive : lavage, séchage et pliage',60,'home');}
   else if(wed){add('15:40','Écriture — paroles, idées et création',75,'creative');add('17:00','Ménage et rangement du logement',60,'home');}
   else if(d===5){add('15:30','Préparation des repas de la semaine',90,'food');add('17:15','Écriture — création et révision',60,'creative');}
   else if(music){add('14:00','Écriture / travail créatif',75,'creative');add('15:30','Temps libre, démarches ou tâches personnelles',90,'flex');add('17:30','Préparer la séance musicale',20,'music');add('18:00','Étude musicale',90,'music');}
   else {add('14:00','Projet personnel / tâches importantes',90,'focus');add('15:45','Marche, pause ou temps à l’extérieur',30,'rest');add('16:30','Temps libre et imprévus',75,'flex');}
  }
- if(work){add('14:00','Pause repas au travail — dîner',25,'food');add('14:25','Reprise du travail',0,'work');add('19:00','Pause repas au travail — souper',30,'food');}
+ if(work){add('09:50','Préparer les repas à emporter',20,'food');add('10:10','Cuisson et mise en portions des repas',40,'food');add('14:00','Manger le dîner au travail',25,'food');add('14:25','Nettoyer / ranger après le dîner',5,'food');add('19:00','Manger le souper au travail',30,'food');add('19:30','Ranger après le souper',5,'food');}
  const dinnerTime=work?'19:00':music?'20:00':d===5?'17:45':'18:30';
  if(!work){
-  add(dinnerTime,'Préparer le souper',15,'food');
-  const cookTime=music?'20:15':d===5?'18:00':'18:45';
-  add(cookTime,'Cuisson du souper',25,'food');
-  const eatTime=music?'20:40':d===5?'18:25':'19:10';
-  add(eatTime,'Manger le souper',25,'food');
-  const cleanTime=music?'21:05':d===5?'18:50':'19:35';
-  add(cleanTime,'Ranger et nettoyer après le souper',10,'food');
+  const dinnerStart=music?clock(20):d===5?clock(17,45):clock(18,30);addMeal(2,dinnerStart,'le souper');
  }
+ if(d===5)add('19:00','Église / rassemblement du vendredi',120,'study');
  if(!work && d!==5 && !music){add('20:00','Temps personnel, détente et loisirs',60,'rest');}
  if(work){add('23:00','Fin du travail et retour / transition',20,'work');}
  add('21:00','Préparer les vêtements et les affaires du lendemain',15,'routine');
